@@ -1,0 +1,23 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {setup}=require('./fixture')
+for(const [material,status,error] of [['lesson','done',null],['busy','failed','UNAVAILABLE']]) {
+  test('job '+status,async t=>{
+    const {log,provider,token,request,job}=await setup(t)
+    assert.equal((await request('/jobs',{material},'wrong')).code,401)
+    const {create,read}=await job(material)
+    assert.equal(create.code,202)
+    assert.equal(read.body.status,status)
+    assert.equal(read.body.error,error)
+    assert.notEqual(create.cid,read.cid)
+    assert.equal(provider.calls.length,error?3:1)
+    assert.ok(provider.calls.every(c=>c.correlation===create.cid))
+    const events=log.filter(e=>e.correlation_id===create.cid||e.correlation_id===read.cid)
+    assert.deepEqual(events.map(e=>e.operation),['create','catalog.start','catalog.finish','read'])
+    assert.equal(events[2].outcome,error||status)
+    assert.ok(events.every(e=>Date.parse(e.time)&&e.level&&e.job_id===read.body.id))
+    assert.ok(events.slice(0,3).every(e=>e.correlation_id===create.cid))
+    assert.ok(!JSON.stringify(log).includes(token)&&!JSON.stringify(log).includes('FAKE_SECRET'))
+    if(error) console.log(JSON.stringify(events))
+  })
+}
