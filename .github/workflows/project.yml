@@ -1,0 +1,22 @@
+name: project
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Catalog contract
+        if: hashFiles('catalog.test.js') != ''
+        run: node --test catalog.test.js
+      - name: Build, migrate, test and restart
+        if: hashFiles('compose.yaml') != ''
+        run: bash verify.sh
+      - name: Tear down disposable stack
+        if: always() && hashFiles('compose.yaml') != ''
+        run: docker compose down -v
