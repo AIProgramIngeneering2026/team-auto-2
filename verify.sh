@@ -12,3 +12,4 @@ docker compose start db
 curl --retry 15 --retry-delay 1 --retry-all-errors -fsS "$url/ready"
 test "$before" = "$(docker compose ps -q api)"
 if test -f upgrade.sh; then bash upgrade.sh; fi
+echo "Service checks passed"

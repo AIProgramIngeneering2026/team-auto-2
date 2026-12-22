@@ -13,7 +13,7 @@ async function json(req) {
   try {return JSON.parse(Buffer.concat(parts).toString())} catch {return null}
 }
 
-function app({db,token,base,log=console.log,extensions=async()=>false}) {
+function app({db,token,base,log=console.log,extensions=require('./advice').routes()}) {
   if(!token || !base) throw Error('Set OPERATOR_TOKEN and CATALOG_URL')
   return http.createServer(async(req,res)=>{
     const cid=randomUUID()
